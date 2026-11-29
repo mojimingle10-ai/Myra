@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f0819">
+<meta name="description" content="MYRA – anime AI companion (Phase 1 prototype)">
+<title>MYRA – AI Companion</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💜</text></svg>">
+<style>
+/* ===== THEME ===== */
+:root{--panel:rgba(32,18,58,.66);--line:rgba(196,148,255,.24);--txt:#f6eeff;--mut:#b8a5d8;--grad:linear-gradient(135deg,#8b5cf6,#ec4899)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:radial-gradient(1100px 600px at 15% -10%,#3b1670 0%,transparent 60%),radial-gradient(900px 500px at 100% 100%,#5b1a52 0%,transparent 55%),#0f0819;color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;max-width:1100px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px)}
+
+/* ===== HEADER ===== */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:800;box-shadow:0 0 18px rgba(168,85,247,.6)}
+h1{font-size:20px;letter-spacing:.22em;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{font-size:11px;color:var(--mut);margin-top:3px}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;padding:6px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mut);backdrop-filter:blur(10px)}
+.status i{width:8px;height:8px;border-radius:50%;background:#fbbf24;box-shadow:0 0 8px #fbbf24;animation:dot 2s infinite}
+
+/* ===== LAYOUT ===== */
+.layout{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+@media (min-width:860px){.layout{flex-direction:row}.stage{flex:1;height:auto!important}.chatwrap{flex:0 0 420px}}
+
+/* ===== CHARACTER STAGE ===== */
+.stage{position:relative;height:clamp(140px,42dvh,440px);flex:0 0 auto;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle at 50% 38%,#4a1d82 0%,#26104a 55%,#170a2e 100%);box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 0 60px rgba(168,85,247,.15)}
+.halo{position:absolute;left:50%;top:46%;width:min(80%,380px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(244,114,182,.38),rgba(168,85,247,.22) 45%,transparent 70%);animation:pulse 5s ease-in-out infinite}
+.halo::after{content:"";position:absolute;inset:6%;border-radius:50%;border:1.5px dashed rgba(216,180,254,.4);animation:spin 40s linear infinite}
+.stage[data-state="listening"] .halo{animation-duration:1.1s}
+.particles{position:absolute;inset:0;pointer-events:none}
+.particles i{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#e9d5ff;opacity:0;animation:rise var(--d) linear var(--l) infinite}
+#avatar{position:absolute;left:50%;bottom:0;height:100%;width:auto;aspect-ratio:400/470;transform:translateX(-50%);filter:drop-shadow(0 10px 24px rgba(168,85,247,.45))}
+.plate{position:absolute;top:12px;left:14px;display:flex;flex-direction:column;gap:2px;padding:7px 12px;border-radius:14px;background:rgba(20,10,40,.55);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.plate b{letter-spacing:.2em;font-size:13px}
+.plate span{font-size:11px;color:var(--mut)}
+.fx{position:absolute;top:14%;right:18%;min-width:34px;padding:5px 11px;text-align:center;font-weight:700;border-radius:999px;background:rgba(255,255,255,.92);color:#6d28d9;animation:bob 2s ease-in-out infinite}
+.fx:empty{display:none}
+.toggle{position:absolute;top:12px;right:14px;width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:rgba(20,10,40,.55);color:var(--txt);font-size:18px;backdrop-filter:blur(8px)}
+.tray{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;padding:26px 10px 10px;background:linear-gradient(transparent,rgba(15,8,25,.88));scrollbar-width:none}
+.tray::-webkit-scrollbar{display:none}
+.tray.hide{display:none}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:rgba(40,22,72,.8);color:var(--txt);font-size:13px}
+.chip.on{background:var(--grad);border-color:transparent}
+
+/* ===== CHAT ===== */
+.chatwrap{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:24px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(14px);overflow:hidden}
+.chat{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:pop .25s ease}
+.msg small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:2px}
+.msg.user{align-self:flex-end;background:var(--grad);border-bottom-right-radius:6px}
+.msg.myra{align-self:flex-start;background:rgba(255,255,255,.09);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg.system{align-self:center;max-width:94%;font-size:13px;color:var(--mut);text-align:center;border:1px dashed rgba(251,191,36,.5);background:rgba(251,191,36,.06)}
+.composer{display:flex;align-items:center;gap:8px;padding:10px;border-top:1px solid var(--line);background:rgba(15,8,25,.45)}
+.composer input{flex:1;min-width:0;height:46px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--txt);font-size:16px;outline:none}
+.composer input:focus{border-color:#c084fc;box-shadow:0 0 0 3px rgba(168,85,247,.25)}
+.composer input::placeholder{color:#8f7bb3}
+.round{position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--txt);background:rgba(255,255,255,.08)}
+.round em{position:absolute;top:-5px;right:-6px;font-style:normal;font-size:9px;padding:1px 5px;border-radius:99px;background:#fbbf24;color:#3b1d06;font-weight:700}
+.send{background:var(--grad);border:0;box-shadow:0 0 16px rgba(236,72,153,.4)}
+.send:disabled{opacity:.4;box-shadow:none}
+.nudge{animation:nudge .4s}
+
+/* ===== AVATAR PARTS (driven by data-* attributes set from JavaScript) ===== */
+.float{animation:float 4.5s ease-in-out infinite}
+.body{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 4.5s ease-in-out infinite}
+.tail{transform-box:fill-box;transform-origin:50% 0;animation:sway 5s ease-in-out infinite}
+.tail.r{animation-delay:-2.5s}
+.ahoge{transform-box:fill-box;transform-origin:50% 100%;animation:wig 3s ease-in-out infinite}
+.head-tilt{transform-origin:200px 270px;transition:transform .5s ease}
+.head-sway{transform-origin:200px 270px;animation:headsway 6s ease-in-out infinite}
+.stage[data-state="listening"] .head-tilt{transform:rotate(-5deg)}
+.stage[data-state="confused"] .head-tilt{transform:rotate(4deg)}
+.stage[data-state="sad"] .head-tilt{transform:translateY(6px) rotate(-2deg)}
+.stage[data-state="sleeping"] .head-tilt{transform:translateY(10px) rotate(7deg)}
+.eye{transform-box:fill-box;transform-origin:center;transition:transform .25s}
+.eo{transform-box:fill-box;transform-origin:center;transition:transform .07s,opacity .15s}
+#avatar.blink .eo{transform:scaleY(.08)}
+.eh,.ec{opacity:0;transition:opacity .15s}
+[data-eyes="happy"] .eo,[data-eyes="closed"] .eo{opacity:0}
+[data-eyes="happy"] .eh,[data-eyes="closed"] .ec{opacity:1}
+[data-eyes="wide"] .eye{transform:scale(1.12)}
+.iris,.pupil{transform-box:fill-box;transform-origin:center;transition:transform .3s}
+[data-eyes="wide"] .pupil{transform:scale(.65)}
+[data-eyes="sad"] .iris{transform:translateY(6px)}
+[data-look="up"] .iris{transform:translate(9px,-9px)}
+.blush{opacity:.4;transition:opacity .3s}
+[data-eyes="happy"] .blush{opacity:.85}
+.brow{transform-box:fill-box;transform-origin:center;transition:transform .3s}
+[data-brow="up"] .brow{transform:translateY(-6px)}
+[data-brow="sad"] .brow-l{transform:rotate(-16deg) translateY(2px)}
+[data-brow="sad"] .brow-r{transform:rotate(16deg) translateY(2px)}
+[data-brow="think"] .brow-r{transform:translateY(-9px) rotate(-6deg)}
+[data-brow="confused"] .brow-l{transform:translateY(-9px) rotate(-8deg)}
+[data-brow="confused"] .brow-r{transform:translateY(2px) rotate(8deg)}
+.m{opacity:0;transition:opacity .12s}
+.m.on{opacity:1}
+.m-talk{transform-box:fill-box;transform-origin:50% 15%;transform:scaleY(var(--open,.12))}
+
+/* ===== ANIMATIONS ===== */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.012)}}
+@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+@keyframes wig{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
+@keyframes headsway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+@keyframes pulse{0%,100%{opacity:.8;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{0%{opacity:0;transform:translateY(0)}20%{opacity:.7}100%{opacity:0;transform:translateY(-340px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes dot{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.float,.body,.tail,.ahoge,.head-sway,.halo,.halo::after,.particles i,.fx,.status i{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">M</div>
+      <div><h1>MYRA</h1><p>AI Companion · Phase 1 prototype</p></div>
+    </div>
+    <div class="status" title="Phase 2 will connect the AI brain"><i></i><span>AI brain: not connected</span></div>
+  </header>
+
+  <main class="layout">
+    <!-- CHARACTER STAGE -->
+    <section class="stage" id="stage" data-state="idle" aria-label="MYRA character">
+      <div class="halo"></div>
+      <div class="particles" id="particles"></div>
+
+      <svg id="avatar" viewBox="0 0 400 470" role="img" aria-label="MYRA, anime-style character" data-eyes="open" data-brow="neutral" data-look="front">
+        <defs>
+          <linearGradient id="gHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9061f9"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
+          <linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3ea"/><stop offset="1" stop-color="#ffd5c2"/></linearGradient>
+          <linearGradient id="gOutfit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43207a"/><stop offset="1" stop-color="#1e0f3c"/></linearGradient>
+          <radialGradient id="gIris" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#fbcfe8"/><stop offset=".5" stop-color="#f472b6"/><stop offset="1" stop-color="#a21caf"/></radialGradient>
+        </defs>
+        <g class="float">
+          <!-- back hair and twin tails -->
+          <path d="M104 150 C92 290 130 345 200 348 C270 345 308 290 296 150Z" fill="url(#gHair)"/>
+          <g class="tail l"><path d="M120 130 C58 160 34 270 62 372 C70 402 98 408 106 384 C96 320 104 240 138 190Z" fill="url(#gHair)"/><path d="M70 240 C64 290 70 340 80 372" stroke="#c4b5fd" stroke-width="4" fill="none" stroke-linecap="round" opacity=".4"/></g>
+          <g class="tail r"><path d="M280 130 C342 160 366 270 338 372 C330 402 302 408 294 384 C304 320 296 240 262 190Z" fill="url(#gHair)"/><path d="M330 240 C336 290 330 340 320 372" stroke="#c4b5fd" stroke-width="4" fill="none" stroke-linecap="round" opacity=".4"/></g>
+          <ellipse cx="112" cy="152" rx="13" ry="9" fill="#f472b6" transform="rotate(-30 112 152)"/>
+          <ellipse cx="288" cy="152" rx="13" ry="9" fill="#f472b6" transform="rotate(30 288 152)"/>
+          <!-- body -->
+          <g class="body">
+            <path d="M184 250h32v46h-32z" fill="#ffd5c2"/>
+            <path d="M184 268 Q200 284 216 268 L216 250 L184 250Z" fill="#e8a994" opacity=".55"/>
+            <path d="M96 480 C96 330 140 288 200 288 C260 288 304 330 304 480Z" fill="url(#gOutfit)"/>
+            <path d="M170 290 L200 334 L230 290Z" fill="#ffd5c2"/>
+            <path d="M158 289 L200 340 L242 289" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M200 346 L168 328 Q160 346 168 364Z" fill="#f472b6"/>
+            <path d="M200 346 L232 328 Q240 346 232 364Z" fill="#f472b6"/>
+            <circle cx="200" cy="346" r="8" fill="#ec4899"/>
+          </g>
+          <!-- head -->
+          <g class="head-tilt"><g class="head-sway">
+            <path d="M118 168 C118 100 158 72 200 72 C242 72 282 100 282 168 C282 214 246 262 200 262 C154 262 118 214 118 168Z" fill="url(#gSkin)"/>
+            <path d="M130 150 C150 164 250 164 270 150 C262 178 140 178 130 150Z" fill="#e9a99a" opacity=".22"/>
+            <ellipse class="blush" cx="141" cy="224" rx="17" ry="9" fill="#fb7185"/>
+            <ellipse class="blush" cx="259" cy="224" rx="17" ry="9" fill="#fb7185"/>
+            <g transform="translate(160 192)" id="eyeL"></g>
+            <g transform="translate(240 192)" id="eyeR"></g>
+            <path d="M197 216 Q200 219 203 216" stroke="#d9958a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <!-- mouth shapes (JavaScript shows one at a time) -->
+            <path class="m on" data-k="smile" d="M186 232 Q200 244 214 232" stroke="#9d174d" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path class="m" data-k="grin" d="M182 228 Q200 254 218 228Z" fill="#7f1d4d" stroke="#7f1d4d" stroke-width="3" stroke-linejoin="round"/>
+            <path class="m" data-k="flat" d="M190 236 Q200 238 210 236" stroke="#9d174d" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path class="m" data-k="frown" d="M187 240 Q200 228 213 240" stroke="#9d174d" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path class="m" data-k="wavy" d="M184 236 Q192 229 200 236 T216 236" stroke="#9d174d" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <ellipse class="m" data-k="o" cx="200" cy="237" rx="7" ry="10" fill="#7f1d4d"/>
+            <g class="m m-talk" data-k="talk"><ellipse cx="200" cy="236" rx="12" ry="11" fill="#7f1d4d"/><ellipse cx="200" cy="243" rx="7" ry="4" fill="#f472b6"/></g>
+            <!-- hair front -->
+            <path d="M110 170 C104 216 112 252 130 274 C126 238 126 206 138 176Z" fill="url(#gHair)"/>
+            <path d="M290 170 C296 216 288 252 270 274 C274 238 274 206 262 176Z" fill="url(#gHair)"/>
+            <path d="M108 176 C94 86 148 48 200 48 C252 48 306 86 292 176 C284 142 266 120 244 112 C236 134 218 146 200 146 C182 146 164 134 156 112 C134 120 116 142 108 176Z" fill="url(#gHair)"/>
+            <path d="M200 146 C196 126 186 114 174 108 C190 112 204 124 200 146Z" fill="#6d28d9" opacity=".7"/>
+            <path d="M138 82 Q168 58 206 60" stroke="#c4b5fd" stroke-width="6" fill="none" stroke-linecap="round" opacity=".55"/>
+            <path class="ahoge" d="M200 52 C190 30 206 14 224 20 C212 24 208 36 212 50" stroke="#7c3aed" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path class="brow brow-l" d="M134 152 Q158 140 184 150" stroke="#4c1d95" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path class="brow brow-r" d="M216 150 Q242 140 266 152" stroke="#4c1d95" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g transform="translate(152 98) rotate(-20)"><path d="M0 0 L-16 -10 Q-20 0 -16 10Z" fill="#f472b6"/><path d="M0 0 L16 -10 Q20 0 16 10Z" fill="#f472b6"/><circle r="5" fill="#ec4899"/></g>
+          </g></g>
+        </g>
+      </svg>
+
+      <div class="fx" id="fx" aria-hidden="true"></div>
+      <div class="plate"><b>MYRA</b><span id="mood">Mood: Idle</span></div>
+      <button class="toggle" id="trayToggle" aria-expanded="true" aria-label="Show or hide expression test">🎭</button>
+      <div class="tray" id="tray" aria-label="Expression test"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="chatwrap">
+      <div class="chat" id="chat" role="log" aria-live="polite"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <button type="button" class="round" id="mic" aria-label="Microphone (not available yet)">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <em>soon</em>
+        </button>
+        <input id="input" type="text" placeholder="Type a message…" maxlength="500" enterkeyhint="send" aria-label="Message">
+        <button type="submit" class="round send" id="send" aria-label="Send" disabled>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+        </button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ===== 1. CONFIG ===== */
+const CONFIG = {
+  avatarType: "svg",      // Phase 4: change to "vrm" after adding the VRM avatar below
+  sleepAfterMs: 60000     // MYRA gets sleepy after this much inactivity
+};
+
+/* ===== 2. EXPRESSIONS =====
+   One table describes every mood. Any avatar (SVG now, VRM later) reads this same table. */
+const EXPRESSIONS = {
+  idle:      {label:"Idle",      eyes:"open",   mouth:"smile", brow:"neutral",  look:"front", fx:""},
+  happy:     {label:"Happy",     eyes:"happy",  mouth:"grin",  brow:"up",       look:"front", fx:"✦ ✦"},
+  thinking:  {label:"Thinking",  eyes:"open",   mouth:"flat",  brow:"think",    look:"up",    fx:"…"},
+  listening: {label:"Listening", eyes:"open",   mouth:"smile", brow:"up",       look:"front", fx:"♪"},
+  talking:   {label:"Talking",   eyes:"open",   mouth:"talk",  brow:"neutral",  look:"front", fx:""},
+  surprised: {label:"Surprised", eyes:"wide",   mouth:"o",     brow:"up",       look:"front", fx:"!"},
+  sad:       {label:"Sad",       eyes:"sad",    mouth:"frown", brow:"sad",      look:"front", fx:"…"},
+  confused:  {label:"Confused",  eyes:"open",   mouth:"wavy",  brow:"confused", look:"front", fx:"?"},
+  sleeping:  {label:"Sleepy",    eyes:"closed", mouth:"flat",  brow:"neutral",  look:"front", fx:"Z z"}
+};
+
+/* ===== 3. AVATAR LAYER =====
+   Every avatar must provide this same small set of controls:
+     setExpression(expr)  – apply an entry from EXPRESSIONS
+     setMouthOpen(0..1)   – mouth opening (later driven by real audio)
+     startSpeaking() / stopSpeaking()
+     start()              – begin automatic behaviour such as blinking
+   The rest of the app only uses these, so a VRM avatar can replace this one later. */
+function createSvgAvatar(svg) {
+  const EYE = '<g class="eye"><g class="eo">' +
+    '<ellipse rx="24" ry="29" fill="#fff"/>' +
+    '<g class="iris"><ellipse rx="18" ry="23" fill="url(#gIris)"/><ellipse class="pupil" rx="7" ry="12" fill="#2a1245"/>' +
+    '<circle cx="-7" cy="-9" r="6" fill="#fff"/><circle cx="7" cy="9" r="3" fill="#fff" opacity=".8"/></g>' +
+    '<path d="M-27 -10 Q-22 -31 0 -31 Q22 -31 27 -12" fill="none" stroke="#2a1245" stroke-width="6" stroke-linecap="round"/></g>' +
+    '<path class="eh" d="M-24 6 Q0 -22 24 6" fill="none" stroke="#2a1245" stroke-width="6" stroke-linecap="round"/>' +
+    '<path class="ec" d="M-24 -4 Q0 14 24 -4" fill="none" stroke="#2a1245" stroke-width="6" stroke-linecap="round"/></g>';
+  svg.querySelector("#eyeL").innerHTML = EYE;
+  svg.querySelector("#eyeR").innerHTML = EYE;
+  const mouths = svg.querySelectorAll(".m");
+  let raf = null;
+
+  function blink() {
+    svg.classList.add("blink");
+    setTimeout(() => svg.classList.remove("blink"), 130);
+  }
+  function scheduleBlink() {          // random timing feels more natural than a fixed loop
+    setTimeout(() => {
+      blink();
+      if (Math.random() < 0.2) setTimeout(blink, 260);   // occasional double blink
+      scheduleBlink();
+    }, 2200 + Math.random() * 3800);
+  }
+
+  const api = {
+    setExpression(e) {
+      svg.dataset.eyes = e.eyes;
+      svg.dataset.brow = e.brow;
+      svg.dataset.look = e.look;
+      mouths.forEach(m => m.classList.toggle("on", m.dataset.k === e.mouth));
+    },
+    setMouthOpen(v) {
+      svg.style.setProperty("--open", String(Math.max(0.12, Math.min(1, v))));
+    },
+    startSpeaking() {                 // placeholder motion; real audio drives this in a later phase
+      if (raf) return;
+      const t0 = performance.now();
+      const loop = t => {
+        const s = (t - t0) / 1000;
+        api.setMouthOpen(0.25 + 0.75 * Math.abs(Math.sin(s * 9) * Math.sin(s * 5.3 + 1)));
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    },
+    stopSpeaking() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      api.setMouthOpen(0.12);
+    },
+    start() { scheduleBlink(); }
+  };
+  return api;
+}
+const AVATARS = { svg: createSvgAvatar };   // Phase 4: add  vrm: createVrmAvatar
+const avatar = AVATARS[CONFIG.avatarType]($("avatar"));
+avatar.start();
+
+/* ===== 4. STATE CONTROLLER ===== */
+const stage = $("stage"), moodEl = $("mood"), fxEl = $("fx"), tray = $("tray");
+let current = "idle", timer = null, lastActive = Date.now();
+
+function setState(name) {
+  const e = EXPRESSIONS[name];
+  if (!e) return;
+  clearTimeout(timer);
+  current = name;
+  stage.dataset.state = name;
+  avatar.setExpression(e);
+  moodEl.textContent = "Mood: " + e.label;
+  fxEl.textContent = e.fx;
+  if (name === "talking") avatar.startSpeaking(); else avatar.stopSpeaking();
+  tray.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.s === name));
+}
+function react(name, ms) {            // show a mood briefly, then return to idle
+  setState(name);
+  timer = setTimeout(() => setState("idle"), ms);
+}
+function noteActivity() {
+  lastActive = Date.now();
+  if (current === "sleeping") react("surprised", 900);   // wake up
+}
+setInterval(() => {
+  if (current === "idle" && Date.now() - lastActive > CONFIG.sleepAfterMs) setState("sleeping");
+}, 5000);
+document.addEventListener("pointerdown", noteActivity, true);
+document.addEventListener("keydown", noteActivity, true);
+
+/* Expression test tray */
+Object.entries(EXPRESSIONS).forEach(([key, e]) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.dataset.s = key; b.textContent = e.label;
+  b.addEventListener("click", () => setState(key));
+  tray.appendChild(b);
+});
+$("trayToggle").addEventListener("click", ev => {
+  const hide = tray.classList.toggle("hide");
+  ev.currentTarget.setAttribute("aria-expanded", String(!hide));
+});
+
+/* ===== 5. CHAT UI ===== */
+const chat = $("chat"), input = $("input"), sendBtn = $("send"), mic = $("mic");
+
+function addMessage(role, text, label) {     // textContent only, so typed text can never run as code
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  if (label) { const l = document.createElement("small"); l.textContent = label; d.appendChild(l); }
+  const p = document.createElement("span");
+  p.textContent = text;
+  d.appendChild(p);
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+addMessage("myra", "Hi, I’m MYRA! 💜 This is my very first look. I can’t chat yet, but tap the 🎭 button to see my expressions!", "MYRA");
+addMessage("system", "Phase 1 prototype: AI conversation, voice and memory are not built yet. Nothing you type leaves this screen.", "Prototype notice");
+
+let notices = 0;
+input.addEventListener("input", () => { sendBtn.disabled = input.value.trim() === ""; });
+
+$("composer").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage("user", text);
+  input.value = "";
+  sendBtn.disabled = true;
+  setState("thinking");
+  setTimeout(() => {
+    addMessage("system", notices++ === 0
+      ? "My AI brain isn’t connected yet, so I can’t answer. Your message was not sent anywhere. Real conversation arrives in Phase 2."
+      : "Still no AI brain here. Replies arrive in Phase 2.", "Prototype notice");
+    react("confused", 1800);
+  }, 700);
+});
+
+mic.addEventListener("click", () => {
+  addMessage("system", "Voice input isn’t built yet. It arrives in Phase 3. Your microphone is not being used.", "Prototype notice");
+  react("confused", 1600);
+  mic.classList.add("nudge");
+  setTimeout(() => mic.classList.remove("nudge"), 400);
+});
+
+/* ===== 6. BACKGROUND SPARKLES ===== */
+const pc = $("particles");
+for (let i = 0; i < 16; i++) {
+  const s = document.createElement("i");
+  s.style.cssText = "left:" + (Math.random() * 100) + "%;--s:" + (2 + Math.random() * 4) + "px;--d:" + (6 + Math.random() * 8) + "s;--l:" + (-Math.random() * 10) + "s";
+  pc.appendChild(s);
+}
+
+setState("idle");
+})();
+</script>
+</body>
+  </html>
