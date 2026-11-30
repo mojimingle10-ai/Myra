@@ -365,20 +365,72 @@ addMessage("system", "Phase 1 prototype: AI conversation, voice and memory are n
 let notices = 0;
 input.addEventListener("input", () => { sendBtn.disabled = input.value.trim() === ""; });
 
-$("composer").addEventListener("submit", ev => {
+
+let chatHistory = [];
+let myraPasscode = "";
+
+$("composer").addEventListener("submit", async ev => {
   ev.preventDefault();
+
   const text = input.value.trim();
   if (!text) return;
+
   addMessage("user", text);
   input.value = "";
   sendBtn.disabled = true;
   setState("thinking");
-  setTimeout(() => {
-    addMessage("system", notices++ === 0
-      ? "My AI brain isn’t connected yet, so I can’t answer. Your message was not sent anywhere. Real conversation arrives in Phase 2."
-      : "Still no AI brain here. Replies arrive in Phase 2.", "Prototype notice");
-    react("confused", 1800);
-  }, 700);
+
+  try {
+    if (!myraPasscode) {
+      myraPasscode = prompt("Enter your MYRA passphrase:");
+      if (!myraPasscode) {
+        addMessage("system", "Passphrase required. Please try again.");
+        setState("idle");
+        return;
+      }
+    }
+
+    const response = await fetch(
+      "https://myra-ai-brain.annimahchi.workers.dev",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Myra-Passcode": myraPasscode
+        },
+        body: JSON.stringify({
+          message: text,
+          history: chatHistory.slice(-10)
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Server error: " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (!data.reply) throw new Error("Empty AI reply");
+
+    addMessage("myra", data.reply, "MYRA");
+
+    chatHistory.push(
+      { role: "user", text: text },
+      { role: "model", text: data.reply }
+    );
+
+    const mood = ["happy", "thinking", "sad", "surprised", "neutral"]
+      .includes(data.emotion) ? data.emotion : "happy";
+
+    react(mood, 1800);
+
+  } catch (error) {
+    addMessage("system", "MYRA connection error: " + error.message);
+    setState("confused");
+  } finally {
+    sendBtn.disabled = input.value.trim() === "";
+  }
 });
 
 mic.addEventListener("click", () => {
