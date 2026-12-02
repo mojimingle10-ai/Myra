@@ -125,7 +125,7 @@ h1{font-size:20px;letter-spacing:.22em;line-height:1;background:var(--grad);-web
       <div class="logo">M</div>
       <div><h1>MYRA</h1><p>AI Companion · Phase 1 prototype</p></div>
     </div>
-    <div class="status" title="Phase 2 will connect the AI brain"><i></i><span>AI brain: not connected</span></div>
+    <div class="status" title="MYRA AI connection"><i></i><span>MYRA AI: checking connection</span></div>
   </header>
 
   <main class="layout">
@@ -358,9 +358,6 @@ function addMessage(role, text, label) {     // textContent only, so typed text 
   chat.appendChild(d);
   chat.scrollTop = chat.scrollHeight;
 }
-
-addMessage("myra", "Hi, I’m MYRA! 💜 This is my very first look. I can’t chat yet, but tap the 🎭 button to see my expressions!", "MYRA");
-addMessage("system", "Phase 1 prototype: AI conversation, voice and memory are not built yet. Nothing you type leaves this screen.", "Prototype notice");
 
 let notices = 0;
 input.addEventListener("input", () => { sendBtn.disabled = input.value.trim() === ""; });
