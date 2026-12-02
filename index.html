@@ -388,19 +388,19 @@ $("composer").addEventListener("submit", async ev => {
     }
 
     const response = await fetch(
-      "https://myra-ai-brain.annimahchi.workers.dev",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Myra-Passcode": myraPasscode
-        },
-        body: JSON.stringify({
-          message: text,
-          history: chatHistory.slice(-10)
-        })
-      }
-    );
+  "https://myra-ai-brain.annimahchi.workers.dev",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain"
+    },
+    body: JSON.stringify({
+      message: text,
+      history: chatHistory.slice(-10),
+      passcode: myraPasscode
+    })
+  }
+);
 
     if (!response.ok) {
       throw new Error("Server error: " + response.status);
